@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Private Search Engine (BM25)</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #0b0d12; color: #f3f4f6; margin: 0; padding: 28px; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card { background: #131621; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; }
+    input, textarea { width: 100%; background: #090b10; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; color: #fff; padding: 10px; box-sizing: border-box; }
+    button { background: #10b981; color: #052e16; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+    .hit { padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.03); margin-top: 8px; border: 1px solid rgba(255,255,255,0.07); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Private Search Engine (BM25)</h1>
+    <div class="card">
+      <div class="row">
+        <input id="q" placeholder="Search indexed documents (supports fuzzy typo & explain)..." />
+        <button onclick="doSearch()">Search</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Index Document</h3>
+      <input id="title" placeholder="Title" style="margin-bottom:8px;" />
+      <textarea id="body" rows="3" placeholder="Document body..."></textarea>
+      <button onclick="doIndex()" style="margin-top:8px;">Index</button>
+    </div>
+    <div id="res"></div>
+  </div>
+  <script>
+    async function doIndex() {
+      const title = document.getElementById("title").value.trim();
+      const body = document.getElementById("body").value.trim();
+      if (!title || !body) return;
+      await fetch("/api/index", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ doc_id: "d_" + Date.now(), title, body }) });
+      document.getElementById("title").value = ""; document.getElementById("body").value = "";
+    }
+    async function doSearch() {
+      const q = document.getElementById("q").value.trim();
+      const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&explain=true`);
+      const data = await r.json();
+      document.getElementById("res").innerHTML = `<div class="card"><small>${data.results.length} hits in ${data.latency_ms} ms</small>` +
+        data.results.map(h => `<div class="hit"><b>${h.title}</b> <small>(score ${h.score})</small><p>${h.snippet}</p><small>${JSON.stringify(h.explain)}</small></div>`).join("") + `</div>`;
+    }
+  </script>
+</body>
+</html>
