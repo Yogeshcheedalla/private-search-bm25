@@ -18,7 +18,15 @@ def stem(token: str) -> str:
 
 def tokenize(text: str) -> List[str]:
     raw = re.findall(r"[a-z0-9]+", text.lower())
-    return [stem(t) for t in raw if t not in STOPWORDS and len(t) > 1]
+    out = []
+    for t in raw:
+        if t in STOPWORDS or len(t) <= 1:
+            continue
+        st = stem(t)
+        out.append(st)
+        if st != t:
+            out.append(t)
+    return out
 
 
 def edit_distance_1(a: str, b: str) -> bool:
